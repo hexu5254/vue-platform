@@ -1,0 +1,45 @@
+:root {
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
+
+  --auth-void: #050508;
+  --auth-surface: rgba(18, 17, 24, 0.72);
+  --auth-border: rgba(255, 255, 255, 0.09);
+  --auth-text: #f5f3f0;
+  --auth-muted: #9b95ab;
+  --auth-accent: #e4b86a;
+  --auth-accent-hover: #f0cb88;
+  --auth-glow: rgba(228, 184, 106, 0.22);
+  --auth-error: #ff8b8b;
+  --auth-success-bg: rgba(82, 196, 140, 0.12);
+  --auth-success-text: #7dffc4;
+
+  --dash-bg: #08080d;
+  --dash-panel: #101018;
+  --dash-border: rgba(255, 255, 255, 0.06);
+  --dash-text: #eceaf0;
+  --dash-muted: #7a7588;
+  --dash-accent: #e4b86a;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--dash-text);
+  background: var(--dash-bg);
+  -webkit-font-smoothing: antialiased;
+}
