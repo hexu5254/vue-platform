@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
+import { rolesApi } from '@/api/roles'
 import { ApiException } from '@/types/auth'
 import type { AdminUserRow } from '@/types/admin'
+import type { AdminRoleOption } from '@/types/roles'
 import { validateAdminCreatePassword, validateDisplayName } from '@/utils/loginValidation'
 
 import '@/assets/admin-users.css'
@@ -21,7 +23,9 @@ const loadError = ref<string | null>(null)
 const row = ref<AdminUserRow | null>(null)
 
 const editName = ref('')
-const roleIdsText = ref('')
+const roleOptions = ref<AdminRoleOption[]>([])
+const roleOptionsError = ref<string | null>(null)
+const selectedRoleIds = ref<number[]>([])
 const newPassword = ref('')
 const newPassword2 = ref('')
 
@@ -32,6 +36,65 @@ const msgName = ref('')
 const msgRoles = ref('')
 const msgPw = ref('')
 
+/** 已分配但不在「正常角色」选项里的 id（如已逻辑删除），仍可取消勾选以移除 */
+const orphanRoleChoices = computed(() => {
+  const r = row.value
+  if (!r?.roleIds?.length) return [] as { id: number; label: string }[]
+  const optIds = new Set(roleOptions.value.map((o) => o.id))
+  return r.roleIds
+    .map((id, i) => ({
+      id,
+      label: (r.roleNames?.[i] ?? `ID ${id}`) + '（已不在可选列表）',
+    }))
+    .filter((x) => !optIds.has(x.id))
+})
+
+const roleDropdownOpen = ref(false)
+const roleDropdownRoot = ref<HTMLElement | null>(null)
+
+const roleTriggerSummary = computed(() => {
+  if (selectedRoleIds.value.length === 0) return '点击选择角色…'
+  const parts: string[] = []
+  for (const id of selectedRoleIds.value) {
+    const o = roleOptions.value.find((x) => x.id === id)
+    if (o) {
+      parts.push(o.name)
+      continue
+    }
+    const orphan = orphanRoleChoices.value.find((x) => x.id === id)
+    parts.push(orphan ? orphan.label.replace('（已不在可选列表）', '') : `#${id}`)
+  }
+  const s = parts.join('、')
+  return s.length > 44 ? `${s.slice(0, 42)}…` : s
+})
+
+function toggleRoleDropdown(): void {
+  roleDropdownOpen.value = !roleDropdownOpen.value
+}
+
+function setRoleChecked(id: number, checked: boolean): void {
+  if (checked) {
+    if (!selectedRoleIds.value.includes(id)) {
+      selectedRoleIds.value = [...selectedRoleIds.value, id]
+    }
+  } else {
+    selectedRoleIds.value = selectedRoleIds.value.filter((x) => x !== id)
+  }
+}
+
+function onRoleCheckboxChange(id: number, e: Event): void {
+  const t = e.target as HTMLInputElement
+  setRoleChecked(id, t.checked)
+}
+
+function onRoleDropdownDocClick(e: MouseEvent): void {
+  const root = roleDropdownRoot.value
+  if (!root || !roleDropdownOpen.value) return
+  if (!root.contains(e.target as Node)) {
+    roleDropdownOpen.value = false
+  }
+}
+
 async function load(): Promise<void> {
   if (!Number.isFinite(userId.value)) {
     loadError.value = '无效的用户 ID'
@@ -40,11 +103,19 @@ async function load(): Promise<void> {
   }
   loading.value = true
   loadError.value = null
+  roleOptionsError.value = null
   try {
-    const u = await adminApi.getUser(userId.value)
+    const [u, opts] = await Promise.all([
+      adminApi.getUser(userId.value),
+      rolesApi.listSelectOptions().catch((e) => {
+        roleOptionsError.value = e instanceof ApiException ? e.message : '角色列表加载失败'
+        return [] as AdminRoleOption[]
+      }),
+    ])
     row.value = u
     editName.value = u.name ?? ''
-    roleIdsText.value = (u.roleIds ?? []).join(', ')
+    roleOptions.value = opts
+    selectedRoleIds.value = [...(u.roleIds ?? [])]
   } catch (e) {
     loadError.value = e instanceof ApiException ? e.message : '加载失败'
     row.value = null
@@ -74,19 +145,11 @@ async function saveName(): Promise<void> {
 
 async function saveRoles(): Promise<void> {
   msgRoles.value = ''
-  const parts = roleIdsText.value
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  const roleIds = parts.map((p) => Number(p)).filter((n) => Number.isFinite(n))
-  if (parts.length > 0 && roleIds.length !== parts.length) {
-    msgRoles.value = '角色 ID 须为数字'
-    return
-  }
+  const roleIds = [...selectedRoleIds.value]
   busyRoles.value = true
   try {
     const ids = await adminApi.putUserRoles(userId.value, roleIds)
-    roleIdsText.value = ids.join(', ')
+    selectedRoleIds.value = [...ids]
     await load()
     msgRoles.value = '已保存；业务页需重新拉取 op-codes'
   } catch (e) {
@@ -133,6 +196,11 @@ watch(
 
 onMounted(() => {
   void load()
+  document.addEventListener('click', onRoleDropdownDocClick)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', onRoleDropdownDocClick)
 })
 </script>
 
@@ -179,10 +247,55 @@ onMounted(() => {
 
       <div class="edit-section">
         <p class="section-title">角色</p>
-        <p class="hint" style="margin-top: 0">角色 ID，英文逗号分隔；留空保存表示清空所有角色。</p>
-        <div class="form-row" style="max-width: 100%; grid-template-columns: 80px 1fr 120px">
-          <label class="lbl" for="edit-roles">ID 列表</label>
-          <input id="edit-roles" v-model="roleIdsText" class="inp" autocomplete="off" />
+        <p class="hint" style="margin-top: 0">点击输入框展开列表，勾选角色；全部不选并保存表示清空角色。</p>
+        <p v-if="roleOptionsError" class="err" style="margin: 0 0 0.5rem">{{ roleOptionsError }}</p>
+        <div class="form-row" style="max-width: 100%; grid-template-columns: 80px 1fr 120px; align-items: start">
+          <span class="lbl" style="padding-top: 0.5rem">选择</span>
+          <div ref="roleDropdownRoot" class="role-dropdown">
+            <button
+              id="edit-roles-trigger"
+              type="button"
+              class="inp role-dropdown-trigger"
+              :class="{ 'is-open': roleDropdownOpen }"
+              aria-haspopup="listbox"
+              :aria-expanded="roleDropdownOpen"
+              @click.stop="toggleRoleDropdown"
+            >
+              <span class="role-dropdown-trigger-text">{{ roleTriggerSummary }}</span>
+              <span class="role-dropdown-chevron" aria-hidden="true" />
+            </button>
+            <div
+              v-show="roleDropdownOpen"
+              class="role-dropdown-panel"
+              role="listbox"
+              aria-multiselectable="true"
+              @click.stop
+            >
+              <label
+                v-for="o in orphanRoleChoices"
+                :key="'orphan-' + o.id"
+                class="role-dropdown-row"
+              >
+                <input
+                  type="checkbox"
+                  :checked="selectedRoleIds.includes(o.id)"
+                  @change="onRoleCheckboxChange(o.id, $event)"
+                />
+                <span>{{ o.label }}</span>
+              </label>
+              <label v-for="opt in roleOptions" :key="opt.id" class="role-dropdown-row">
+                <input
+                  type="checkbox"
+                  :checked="selectedRoleIds.includes(opt.id)"
+                  @change="onRoleCheckboxChange(opt.id, $event)"
+                />
+                <span>{{ opt.name }}（{{ opt.code }}）</span>
+              </label>
+              <p v-if="!roleOptions.length && !orphanRoleChoices.length" class="role-dropdown-empty muted">
+                暂无可选角色
+              </p>
+            </div>
+          </div>
           <button type="button" class="btn-outline" :disabled="busyRoles" @click="saveRoles">
             {{ busyRoles ? '保存中…' : '保存' }}
           </button>

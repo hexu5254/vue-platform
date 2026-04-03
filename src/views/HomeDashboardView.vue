@@ -45,7 +45,7 @@ const displayLabel = computed(() => user.value?.displayName || user.value?.login
 
     <section class="perm-demo" aria-label="操作码示例">
       <div class="perm-head">
-        <h2 class="perm-title">菜单操作码（§6）</h2>
+        <h2 class="perm-title">菜单操作码</h2>
         <button type="button" class="btn-refresh" :disabled="opLoading" @click="reloadOpCodes">
           {{ opLoading ? '加载中…' : '刷新操作码' }}
         </button>
@@ -99,9 +99,9 @@ const displayLabel = computed(() => user.value?.displayName || user.value?.login
     </section>
 
     <p class="footnote">
-      菜单权限通过 <code>GET /api/permissions/menus/{menuId}/op-codes</code> 获取；管理端
-      <code>/api/admin/users</code> 需平台管理员。请勿调用未实现的
-      <code>?safe=true</code> 或可见菜单树 API（P1）。换绑角色后请使用「刷新操作码」。
+      菜单操作码：<code>GET /api/permissions/menus/{menuId}/op-codes</code>；可见菜单树：
+      <code>GET /api/permissions/menus/visible</code>（侧栏「业务菜单」）。管理端
+      <code>/api/admin/users</code>、<code>/api/admin/roles</code> 需平台管理员。换绑角色或改授权后请点「刷新操作码」。
     </p>
   </div>
 </template>

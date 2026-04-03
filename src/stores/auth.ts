@@ -5,6 +5,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiLogin, apiLogout, apiMe, apiRegister } from '@/api/auth'
 import { useAdminStore } from '@/stores/admin'
+import { useMenusStore } from '@/stores/menus'
 import { ApiException } from '@/types/auth'
 import type { LoginRequest, RegisterRequest, UserSessionDto } from '@/types/auth'
 
@@ -47,6 +48,7 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = null
       hydrated.value = true
       useAdminStore().reset()
+      useMenusStore().reset()
     }
   }
 
@@ -55,6 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     hydrated.value = true
     useAdminStore().reset()
+    useMenusStore().reset()
   }
 
   function apiErrorMessage(err: unknown): string {

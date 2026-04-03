@@ -2,18 +2,23 @@
 import { computed, onMounted } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
+import MenuBranch from '@/components/MenuBranch.vue'
 import { useAdminStore } from '@/stores/admin'
 import { useAuthStore } from '@/stores/auth'
+import { useMenusStore } from '@/stores/menus'
 
 const auth = useAuthStore()
 const { user } = storeToRefs(auth)
 const admin = useAdminStore()
 const { isAdmin, probing: adminProbing } = storeToRefs(admin)
+const menus = useMenusStore()
+const { tree: visibleMenus, loading: menusLoading, loadError: menusError } = storeToRefs(menus)
 const router = useRouter()
 const route = useRoute()
 
 onMounted(() => {
   void admin.ensureProbed()
+  void menus.loadVisible()
 })
 
 const displayLabel = computed(() => user.value?.displayName || user.value?.loginName || '用户')
@@ -74,9 +79,29 @@ async function onLogout(): Promise<void> {
           </svg>
           用户管理
         </RouterLink>
+        <RouterLink
+          v-if="isAdmin === true"
+          class="nav-item"
+          active-class=""
+          exact-active-class=""
+          :class="{ active: route.path.startsWith('/admin/roles') }"
+          :to="{ name: 'AdminRoles' }"
+        >
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+          </svg>
+          角色授权
+        </RouterLink>
         <span v-else-if="adminProbing" class="nav-item disabled">
           <span class="soon">校验权限…</span>
         </span>
+
+        <div v-if="visibleMenus.length > 0 || menusLoading" class="nav-section">
+          <span class="nav-section-title">业务菜单</span>
+          <span v-if="menusLoading" class="nav-hint">加载可见菜单…</span>
+          <span v-else-if="menusError" class="nav-hint err">{{ menusError }}</span>
+          <MenuBranch v-else :nodes="visibleMenus" :depth="0" />
+        </div>
       </nav>
     </aside>
 
@@ -279,6 +304,35 @@ a.nav-item {
   text-transform: uppercase;
   color: var(--dash-accent);
   opacity: 0.9;
+}
+
+.nav-section {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--dash-border);
+}
+
+.nav-section-title {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+  opacity: 0.75;
+  margin-bottom: 0.5rem;
+  padding: 0 0.85rem;
+}
+
+.nav-hint {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--dash-muted);
+  padding: 0 0.85rem 0.35rem;
+}
+
+.nav-hint.err {
+  color: #ff8b8b;
 }
 
 .ico-sm {

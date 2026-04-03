@@ -50,6 +50,32 @@ const router = createRouter({
           meta: { requiresAdmin: true },
           props: true,
         },
+        {
+          path: 'admin/roles',
+          name: 'AdminRoles',
+          component: () => import('@/views/AdminRolesListView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'admin/roles/new',
+          name: 'AdminRolesNew',
+          component: () => import('@/views/AdminRoleCreateView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'admin/roles/:id/edit',
+          name: 'AdminRolesEdit',
+          component: () => import('@/views/AdminRoleEditView.vue'),
+          meta: { requiresAdmin: true },
+          props: true,
+        },
+        {
+          path: 'admin/roles/:id/menu-permissions',
+          name: 'AdminRoleMenuPermissions',
+          component: () => import('@/views/AdminRoleMenuPermissionsView.vue'),
+          meta: { requiresAdmin: true },
+          props: true,
+        },
       ],
     },
     {

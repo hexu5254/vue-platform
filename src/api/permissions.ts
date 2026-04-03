@@ -1,9 +1,10 @@
 import { fetchApi, unwrapSuccessData } from '@/api/client'
-import type { MenuOpCodesDto } from '@/types/permissions'
+import type { MenuOpCodesDto, MenuVisibleNode } from '@/types/permissions'
 
 export const permissionsApi = {
   getMenuOpCodes: (menuId: number) => apiGetMenuOpCodes(menuId),
   getMenuOpCodesBatch: (menuIds: number[]) => apiGetMenuOpCodesBatch(menuIds),
+  getVisibleMenus: (clientType?: string) => apiGetVisibleMenus(clientType),
 }
 
 /** GET /api/permissions/menus/{menuId}/op-codes；菜单不存在 → 404 MENU_NOT_FOUND；无码 → 200 且 opCodes: [] */
@@ -18,4 +19,11 @@ export async function apiGetMenuOpCodesBatch(menuIds: number[]): Promise<Record<
   const q = new URLSearchParams({ ids: menuIds.join(',') })
   const json = await fetchApi(`/api/permissions/menus/op-codes?${q}`, { method: 'GET' })
   return unwrapSuccessData<Record<string, string[]>>(json)
+}
+
+/** GET /api/permissions/menus/visible?clientType=1 */
+export async function apiGetVisibleMenus(clientType = '1'): Promise<MenuVisibleNode[]> {
+  const q = new URLSearchParams({ clientType })
+  const json = await fetchApi(`/api/permissions/menus/visible?${q}`, { method: 'GET' })
+  return unwrapSuccessData<MenuVisibleNode[]>(json)
 }

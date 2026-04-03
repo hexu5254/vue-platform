@@ -3,3 +3,15 @@ export interface MenuOpCodesDto {
   menuId: number | string
   opCodes: string[]
 }
+
+/** GET /api/permissions/menus/visible 的树节点（与后端 MenuVisibleNodeDto 字段一致） */
+export interface MenuVisibleNode {
+  id: number
+  parentId: number | null
+  name: string
+  path: string | null
+  icon: string | null
+  menuType: string
+  sequ: number
+  children?: MenuVisibleNode[]
+}
