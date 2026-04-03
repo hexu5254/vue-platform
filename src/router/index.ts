@@ -31,6 +31,17 @@ const router = createRouter({
           component: () => import('@/views/HomeDashboardView.vue'),
           meta: { menuId: 10001 },
         },
+        /** 菜单试页：路径填 /play 或 /play/片段；片段为纯数字时按菜单 id 拉操作码 */
+        {
+          path: 'play',
+          name: 'MenuPlayground',
+          component: () => import('@/views/MenuPlaygroundView.vue'),
+        },
+        {
+          path: 'play/:pathMatch(.*)*',
+          name: 'MenuPlaygroundTail',
+          component: () => import('@/views/MenuPlaygroundView.vue'),
+        },
         {
           path: 'admin/users',
           name: 'AdminUsers',
@@ -49,6 +60,12 @@ const router = createRouter({
           component: () => import('@/views/AdminUsersEditView.vue'),
           meta: { requiresAdmin: true },
           props: true,
+        },
+        {
+          path: 'admin/menus',
+          name: 'AdminMenus',
+          component: () => import('@/views/AdminMenusView.vue'),
+          meta: { requiresAdmin: true },
         },
         {
           path: 'admin/roles',

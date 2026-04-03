@@ -2,10 +2,9 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { menusApi } from '@/api/menus'
-import { menuOpsApi } from '@/api/menuOps'
 import { rolesApi } from '@/api/roles'
 import { ApiException } from '@/types/auth'
-import type { AdminMenuTreeRow } from '@/types/menuTree'
+import type { AdminMenuAssignNode } from '@/types/menuTree'
 import type { AdminMenuOpOption } from '@/types/menuOps'
 import type { AdminRoleDetail } from '@/types/roles'
 
@@ -17,6 +16,24 @@ interface MenuNode {
   name: string
   sequ: number
   children: MenuNode[]
+  operations: AdminMenuOpOption[]
+}
+
+function mapAssignToMenuNode(n: AdminMenuAssignNode): MenuNode {
+  return {
+    id: n.id,
+    parentId: n.parentId,
+    name: n.name,
+    sequ: n.sequ,
+    children: n.children.map(mapAssignToMenuNode),
+    operations: n.operations.map((o) => ({
+      id: o.id,
+      code: o.code,
+      name: o.name ?? '',
+      menuId: n.id,
+      menuName: n.name,
+    })),
+  }
 }
 
 const props = defineProps<{ id: string }>()
@@ -38,8 +55,7 @@ const clientType = computed(() => {
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const detail = ref<AdminRoleDetail | null>(null)
-const menuRows = ref<AdminMenuTreeRow[]>([])
-const opOptions = ref<AdminMenuOpOption[]>([])
+const menuTreeRoot = ref<MenuNode[]>([])
 const selectedOpIds = ref<number[]>([])
 
 const expandedIds = ref<Set<number>>(new Set())
@@ -50,33 +66,7 @@ const msgSave = ref('')
 /** checkbox DOM：同步 indeterminate */
 const menuCheckboxMap = new Map<number, HTMLInputElement>()
 
-function buildMenuTree(rows: AdminMenuTreeRow[]): MenuNode[] {
-  const nodes: MenuNode[] = rows.map((r) => ({
-    id: r.id,
-    parentId: r.parentId,
-    name: r.name,
-    sequ: r.sequ,
-    children: [],
-  }))
-  const byId = new Map(nodes.map((n) => [n.id, n]))
-  const roots: MenuNode[] = []
-  for (const n of nodes) {
-    if (n.parentId == null) roots.push(n)
-    else {
-      const p = byId.get(n.parentId)
-      if (p) p.children.push(n)
-      else roots.push(n)
-    }
-  }
-  const sortRec = (list: MenuNode[]) => {
-    list.sort((a, b) => a.sequ - b.sequ || a.id - b.id)
-    for (const x of list) sortRec(x.children)
-  }
-  sortRec(roots)
-  return roots
-}
-
-const menuTree = computed(() => buildMenuTree(menuRows.value))
+const menuTree = computed(() => menuTreeRoot.value)
 
 const nodeById = computed(() => {
   const m = new Map<number, MenuNode>()
@@ -102,7 +92,19 @@ function flattenVisible(nodes: MenuNode[], depth: number, expanded: Set<number>)
 const visibleRows = computed(() => flattenVisible(menuTree.value, 0, expandedIds.value))
 
 function opsForMenu(menuId: number): AdminMenuOpOption[] {
-  return opOptions.value.filter((o) => o.menuId === menuId).sort((a, b) => a.id - b.id)
+  const node = nodeById.value.get(menuId)
+  if (!node) return []
+  return [...node.operations].sort((a, b) => a.id - b.id)
+}
+
+function collectAllSelectableOpIds(nodes: MenuNode[]): Set<number> {
+  const s = new Set<number>()
+  const walk = (n: MenuNode) => {
+    for (const o of n.operations) s.add(o.id)
+    for (const c of n.children) walk(c)
+  }
+  for (const r of nodes) walk(r)
+  return s
 }
 
 function collectSubtreeOpIds(node: MenuNode): number[] {
@@ -181,7 +183,7 @@ const opsForActiveMenu = computed(() =>
 )
 
 const orphanOpChoices = computed(() => {
-  const optIds = new Set(opOptions.value.map((o) => o.id))
+  const optIds = collectAllSelectableOpIds(menuTree.value)
   return selectedOpIds.value
     .filter((id) => !optIds.has(id))
     .map((id) => ({ id, label: `操作 #${id}（已不在当前 clientType 列表）` }))
@@ -244,14 +246,12 @@ async function loadAll(): Promise<void> {
   msgSave.value = ''
   try {
     const ct = clientType.value
-    const [d, rows, ops] = await Promise.all([
+    const [d, tree] = await Promise.all([
       rolesApi.getDetail(roleId.value, ct),
-      menusApi.listTreeRows(ct),
-      menuOpsApi.listSelectOptions(ct),
+      menusApi.getMenuAssignTree(ct),
     ])
     detail.value = d
-    menuRows.value = rows
-    opOptions.value = ops
+    menuTreeRoot.value = tree.map(mapAssignToMenuNode)
     selectedOpIds.value = [...(d.assignedOpIds ?? [])]
     afterLoadExpandDefaults()
     await nextTick()

@@ -14,7 +14,7 @@ function goHome(): void {
       <p class="eyebrow">403</p>
       <h1 class="title">无权限访问</h1>
       <p class="desc">当前账号不是平台管理员，或无权访问该功能。</p>
-      <button type="button" class="btn" @click="goHome">返回工作台</button>
+      <button type="button" class="btn" @click="goHome">返回首页</button>
     </div>
   </div>
 </template>

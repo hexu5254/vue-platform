@@ -10,9 +10,17 @@ const auth = useAuthStore()
 const { user } = storeToRefs(auth)
 const route = useRoute()
 
-const { opCodes, loading: opLoading, loadError, menuNotFound, reload: reloadOpCodes } = useMenuOpCodes(
-  () => route.meta.menuId as number | undefined,
-)
+const {
+  opCodes,
+  loading: opLoading,
+  loadError,
+  menuNotFound,
+  forbidden: opCodesForbidden,
+  reload: reloadOpCodes,
+} = useMenuOpCodes(() => route.meta.menuId as number | undefined, {
+  safe: true,
+  clientType: '1',
+})
 
 const canAdd = computed(() => canOp(opCodes.value, 'ADD'))
 const canEdit = computed(() => canOp(opCodes.value, 'EDIT'))
@@ -57,6 +65,9 @@ const displayLabel = computed(() => user.value?.displayName || user.value?.login
         <span v-else class="err-inline">{{ loadError }}</span>
       </p>
       <p v-if="menuNotFound" class="err-inline">单菜单接口 404：菜单未配置或 id 错误（MENU_NOT_FOUND）。</p>
+      <p v-if="opCodesForbidden" class="err-inline">
+        安全模式（safe=true）：当前用户对该菜单不可见，后端返回 403。
+      </p>
       <div class="perm-actions">
         <button v-if="canAdd" type="button" class="pill-btn">示例：新增（ADD）</button>
         <button v-if="canEdit" type="button" class="pill-btn">示例：编辑（EDIT）</button>
@@ -99,7 +110,7 @@ const displayLabel = computed(() => user.value?.displayName || user.value?.login
     </section>
 
     <p class="footnote">
-      菜单操作码：<code>GET /api/permissions/menus/{menuId}/op-codes</code>；可见菜单树：
+      菜单操作码：<code>GET /api/permissions/menus/{menuId}/op-codes?safe=true&amp;clientType=1</code>；可见菜单树：
       <code>GET /api/permissions/menus/visible</code>（侧栏「业务菜单」）。管理端
       <code>/api/admin/users</code>、<code>/api/admin/roles</code> 需平台管理员。换绑角色或改授权后请点「刷新操作码」。
     </p>

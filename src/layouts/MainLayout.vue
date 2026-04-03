@@ -63,7 +63,7 @@ async function onLogout(): Promise<void> {
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
             <path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-8.5Z" />
           </svg>
-          工作台
+          首页
         </RouterLink>
         <RouterLink
           v-if="isAdmin === true"
@@ -84,6 +84,19 @@ async function onLogout(): Promise<void> {
           class="nav-item"
           active-class=""
           exact-active-class=""
+          :class="{ active: route.path.startsWith('/admin/menus') }"
+          :to="{ name: 'AdminMenus' }"
+        >
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path d="M4 6h16M4 12h10M4 18h16" />
+          </svg>
+          菜单管理
+        </RouterLink>
+        <RouterLink
+          v-if="isAdmin === true"
+          class="nav-item"
+          active-class=""
+          exact-active-class=""
           :class="{ active: route.path.startsWith('/admin/roles') }"
           :to="{ name: 'AdminRoles' }"
         >
@@ -96,12 +109,9 @@ async function onLogout(): Promise<void> {
           <span class="soon">校验权限…</span>
         </span>
 
-        <div v-if="visibleMenus.length > 0 || menusLoading" class="nav-section">
-          <span class="nav-section-title">业务菜单</span>
-          <span v-if="menusLoading" class="nav-hint">加载可见菜单…</span>
-          <span v-else-if="menusError" class="nav-hint err">{{ menusError }}</span>
-          <MenuBranch v-else :nodes="visibleMenus" :depth="0" />
-        </div>
+        <span v-if="menusLoading" class="nav-hint">加载可见菜单…</span>
+        <span v-else-if="menusError" class="nav-hint err">{{ menusError }}</span>
+        <MenuBranch v-else-if="visibleMenus.length > 0" :nodes="visibleMenus" :depth="0" />
       </nav>
     </aside>
 
@@ -304,24 +314,6 @@ a.nav-item {
   text-transform: uppercase;
   color: var(--dash-accent);
   opacity: 0.9;
-}
-
-.nav-section {
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--dash-border);
-}
-
-.nav-section-title {
-  display: block;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dash-muted);
-  opacity: 0.75;
-  margin-bottom: 0.5rem;
-  padding: 0 0.85rem;
 }
 
 .nav-hint {
