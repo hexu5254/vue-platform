@@ -1,4 +1,4 @@
-/** 与后端 loginName 规则一致；服务端会再 trim + 小写，前端可提示不区分大小写 */
+/** 与后端 loginName 规则一致；匹配 sm_user.code，大小写不敏感 */
 export const LOGIN_NAME_PATTERN = /^[a-zA-Z0-9._@-]+$/
 
 export function validateLoginName(raw: string): string | null {
@@ -8,9 +8,17 @@ export function validateLoginName(raw: string): string | null {
   return null
 }
 
+/** 长度与后端一致；服务端校验顺序：BCrypt → SHA-256(hex) → MD5(hex)，前端无需实现 */
 export function validatePassword(raw: string): string | null {
   const s = raw.trim()
   if (s.length < 1 || s.length > 128) return '密码长度应为 1～128'
+  return null
+}
+
+/** 管理端创建用户：与注册不同，后端要求最少 8 位（§8.4） */
+export function validateAdminCreatePassword(raw: string): string | null {
+  const s = raw.trim()
+  if (s.length < 8 || s.length > 128) return '密码长度应为 8～128'
   return null
 }
 

@@ -1,6 +1,10 @@
+/**
+ * 认证状态：与后端 Session（Cookie）配合；服务端 Session 属性名默认 user（IUser），前端不可见。
+ */
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiLogin, apiLogout, apiMe, apiRegister } from '@/api/auth'
+import { useAdminStore } from '@/stores/admin'
 import { ApiException } from '@/types/auth'
 import type { LoginRequest, RegisterRequest, UserSessionDto } from '@/types/auth'
 
@@ -42,6 +46,7 @@ export const useAuthStore = defineStore('auth', () => {
     } finally {
       user.value = null
       hydrated.value = true
+      useAdminStore().reset()
     }
   }
 
@@ -49,6 +54,7 @@ export const useAuthStore = defineStore('auth', () => {
   function onSessionExpired(): void {
     user.value = null
     hydrated.value = true
+    useAdminStore().reset()
   }
 
   function apiErrorMessage(err: unknown): string {

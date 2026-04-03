@@ -83,11 +83,12 @@ async function onSubmit(): Promise<void> {
         <p class="eyebrow">企业工作台</p>
         <h2 class="hero-title">平台</h2>
         <p class="hero-lead">
-          以会话安全为核心，登录名不区分大小写，Cookie 会话由服务端托管。
+          登录名与库表 <code class="inline-code">sm_user.code</code> 对应、大小写不敏感；服务端
+          Session 存 IUser（默认属性名 <code class="inline-code">user</code>），前端只依赖 Cookie 与接口 JSON。
         </p>
         <ul class="hero-list">
-          <li>HttpOnly 会话 Cookie</li>
-          <li>防会话固定策略</li>
+          <li>HttpOnly · SameSite=Lax</li>
+          <li>登录后轮换会话，降低会话固定风险</li>
         </ul>
       </aside>
 
@@ -283,6 +284,16 @@ async function onSubmit(): Promise<void> {
   color: var(--auth-muted);
   font-size: 1.05rem;
   line-height: 1.65;
+}
+
+.inline-code {
+  font-family: ui-monospace, 'Cascadia Code', Menlo, monospace;
+  font-size: 0.88em;
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--auth-border);
+  color: var(--auth-accent);
 }
 
 .hero-list {

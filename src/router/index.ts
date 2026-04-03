@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAdminStore } from '@/stores/admin'
 import { useAuthStore } from '@/stores/auth'
 import { safeInternalPath } from '@/utils/redirect'
 
@@ -21,8 +22,40 @@ const router = createRouter({
     },
     {
       path: '/',
-      name: 'Home',
-      component: () => import('@/views/HomeView.vue'),
+      component: () => import('@/layouts/MainLayout.vue'),
+      meta: { requiresAuth: true },
+      children: [
+        {
+          path: '',
+          name: 'Home',
+          component: () => import('@/views/HomeDashboardView.vue'),
+          meta: { menuId: 10001 },
+        },
+        {
+          path: 'admin/users',
+          name: 'AdminUsers',
+          component: () => import('@/views/AdminUsersListView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'admin/users/new',
+          name: 'AdminUsersNew',
+          component: () => import('@/views/AdminUsersCreateView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'admin/users/:id/edit',
+          name: 'AdminUsersEdit',
+          component: () => import('@/views/AdminUsersEditView.vue'),
+          meta: { requiresAdmin: true },
+          props: true,
+        },
+      ],
+    },
+    {
+      path: '/forbidden',
+      name: 'Forbidden',
+      component: () => import('@/views/ForbiddenView.vue'),
       meta: { requiresAuth: true },
     },
     {
@@ -49,6 +82,13 @@ router.beforeEach(async (to) => {
   if (!auth.user) {
     return { name: 'Login', query: { redirect: to.fullPath } }
   }
+
+  if (to.meta.requiresAdmin) {
+    const admin = useAdminStore()
+    const ok = await admin.ensureProbed()
+    if (!ok) return { name: 'Forbidden' }
+  }
+
   return true
 })
 

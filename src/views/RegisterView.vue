@@ -95,11 +95,12 @@ async function onSubmit(): Promise<void> {
         <p class="eyebrow">新成员</p>
         <h2 class="hero-title">加入平台</h2>
         <p class="hero-lead">
-          注册仅创建账号，不会自动登录；完成后请使用同一登录名前往登录页。
+          写入 <code class="inline-code">sm_user</code> / 员工档案；<strong>201 成功也不建会话</strong>，须再调登录接口。
+          密码服务端 BCrypt 存储；登录名校验与 <code class="inline-code">sm_user.code</code> 一致。
         </p>
         <ul class="hero-list">
-          <li>BCrypt 存储密码</li>
-          <li>登录名全局唯一</li>
+          <li>409 USERNAME_TAKEN</li>
+          <li>失败次数与锁定由后端统一文案</li>
         </ul>
       </aside>
 
@@ -315,6 +316,20 @@ async function onSubmit(): Promise<void> {
   color: var(--auth-muted);
   font-size: 1.05rem;
   line-height: 1.65;
+}
+
+.hero-lead strong {
+  color: var(--auth-text);
+}
+
+.inline-code {
+  font-family: ui-monospace, 'Cascadia Code', Menlo, monospace;
+  font-size: 0.88em;
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--auth-border);
+  color: var(--auth-accent);
 }
 
 .hero-list {
