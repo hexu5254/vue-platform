@@ -22,6 +22,30 @@ function newOpRowKey(): string {
   return `op-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 }
 
+function hasViewOpInRows(): boolean {
+  return opEditRows.value.some((r) => r.code.trim().toUpperCase() === 'VIEW')
+}
+
+/** 编辑弹窗内保证至少有一条 VIEW（查看），新建保存后由接口 replace 写入默认 VIEW */
+function ensureDefaultViewRow(): void {
+  if (hasViewOpInRows()) return
+  opEditRows.value.push({
+    key: newOpRowKey(),
+    dbId: null,
+    code: 'VIEW',
+    name: '查看',
+    sequ: 0,
+  })
+}
+
+function canRemoveOpRow(index: number): boolean {
+  const row = opEditRows.value[index]
+  if (!row) return false
+  if (row.code.trim().toUpperCase() !== 'VIEW') return true
+  const viewRows = opEditRows.value.filter((r) => r.code.trim().toUpperCase() === 'VIEW')
+  return viewRows.length > 1
+}
+
 const MENU_TYPE_OPTIONS = [
   { value: '2', label: '员工端 (2)' },
   { value: '1', label: '管理端 (1)' },
@@ -65,6 +89,11 @@ const formNewParentId = ref<number | null>(null)
 const opsLoading = ref(false)
 const opEditRows = ref<OpFormRow[]>([])
 
+const deleteConfirmOpen = ref(false)
+const pendingDelete = ref<AdminMenuTreeRow | null>(null)
+const deleteConfirmError = ref('')
+const deleteBusy = ref(false)
+
 function rowsWithDepth(list: AdminMenuTreeRow[]): { row: AdminMenuTreeRow; depth: number }[] {
   const byParent = new Map<number | null, AdminMenuTreeRow[]>()
   for (const r of list) {
@@ -87,6 +116,20 @@ function rowsWithDepth(list: AdminMenuTreeRow[]): { row: AdminMenuTreeRow; depth
 }
 
 const flatRows = computed(() => rowsWithDepth(rows.value))
+
+function countDescendantMenus(parentId: number): number {
+  let n = 0
+  const walk = (pid: number) => {
+    for (const { row } of flatRows.value) {
+      if (row.parentId === pid) {
+        n++
+        walk(row.id)
+      }
+    }
+  }
+  walk(parentId)
+  return n
+}
 
 async function loadRows(): Promise<void> {
   loading.value = true
@@ -179,6 +222,7 @@ async function openEdit(r: AdminMenuTreeRow): Promise<void> {
         name: d.name ?? '',
         sequ: d.sequ,
       }))
+    ensureDefaultViewRow()
   } catch (e) {
     formError.value = e instanceof ApiException ? e.message : '加载菜单/操作定义失败'
     opEditRows.value = []
@@ -212,6 +256,7 @@ function addPresetCode(code: string): void {
 }
 
 function removeOpRow(index: number): void {
+  if (!canRemoveOpRow(index)) return
   opEditRows.value = opEditRows.value.filter((_, i) => i !== index)
 }
 
@@ -224,6 +269,7 @@ function validateOpRowsForSubmit(): string | null {
     if (seen.has(k)) return `操作编码重复：${c}`
     seen.add(k)
   }
+  if (!hasViewOpInRows()) return '须至少保留一条 VIEW（查看）操作码'
   return null
 }
 
@@ -254,6 +300,7 @@ async function submitForm(): Promise<void> {
     return
   }
   if (dialogMode.value === 'edit') {
+    ensureDefaultViewRow()
     const opErr = validateOpRowsForSubmit()
     if (opErr) {
       formError.value = opErr
@@ -264,7 +311,7 @@ async function submitForm(): Promise<void> {
   try {
     const ct = clientType.value
     if (dialogMode.value === 'create') {
-      await menusApi.create({
+      const created = await menusApi.create({
         name,
         parentId: formParentId.value ?? undefined,
         path: formPath.value.trim() || undefined,
@@ -274,6 +321,7 @@ async function submitForm(): Promise<void> {
         sequ: formSequ.value,
         controlType: formControlType.value.trim() || undefined,
       })
+      await menusApi.replaceOpDefinitions(created.id, [{ code: 'VIEW', name: '查看', sequ: 0 }])
     } else if (editingId.value != null) {
       const body: AdminPatchMenuBody = {
         name,
@@ -304,13 +352,32 @@ async function submitForm(): Promise<void> {
   }
 }
 
-async function onDelete(r: AdminMenuTreeRow): Promise<void> {
-  if (!window.confirm(`确定逻辑删除菜单「${r.name}」？若有子菜单或未清理操作定义将失败。`)) return
+function openDeleteConfirm(r: AdminMenuTreeRow): void {
+  pendingDelete.value = r
+  deleteConfirmError.value = ''
+  deleteConfirmOpen.value = true
+}
+
+function closeDeleteConfirm(): void {
+  if (deleteBusy.value) return
+  deleteConfirmOpen.value = false
+  pendingDelete.value = null
+  deleteConfirmError.value = ''
+}
+
+async function confirmDeleteExecute(): Promise<void> {
+  const r = pendingDelete.value
+  if (!r) return
+  deleteConfirmError.value = ''
+  deleteBusy.value = true
   try {
     await menusApi.delete(r.id)
+    closeDeleteConfirm()
     await loadRows()
   } catch (e) {
-    window.alert(e instanceof ApiException ? e.message : '删除失败')
+    deleteConfirmError.value = e instanceof ApiException ? e.message : '删除失败'
+  } finally {
+    deleteBusy.value = false
   }
 }
 </script>
@@ -322,7 +389,7 @@ async function onDelete(r: AdminMenuTreeRow): Promise<void> {
         <p class="eyebrow">管理端 · 菜单</p>
         <h1 class="headline">菜单主数据</h1>
         <p class="sub">
-          维护名称、路径、排序与父子关系；编辑时可配置该菜单下的操作码（与角色授权勾选一致）。未出现在列表中的已启用操作会被逻辑停用。
+          维护名称、路径、排序与父子关系；编辑时可配置该菜单下的操作码（与角色授权勾选一致）。未出现在列表中的已启用操作会被逻辑停用。删除菜单将级联逻辑删除其全部子菜单及操作码。
         </p>
       </div>
       <div class="toolbar-right">
@@ -381,7 +448,7 @@ async function onDelete(r: AdminMenuTreeRow): Promise<void> {
               <td class="actions">
                 <button type="button" class="linkish" @click="openCreateChild(row)">子菜单</button>
                 <button type="button" class="linkish" @click="openEdit(row)">编辑</button>
-                <button type="button" class="linkish danger" @click="onDelete(row)">删除</button>
+                <button type="button" class="linkish danger" @click="openDeleteConfirm(row)">删除</button>
               </td>
             </tr>
           </tbody>
@@ -412,7 +479,7 @@ async function onDelete(r: AdminMenuTreeRow): Promise<void> {
         </label>
         <label class="fld">
           <span>path</span>
-          <input v-model="formPath" class="search-inp full" type="text" placeholder="如 /workbench" />
+          <input v-model="formPath" class="search-inp full" type="text" placeholder="如 /home" />
         </label>
         <label class="fld">
           <span>icon（留空保存为默认侧栏图标；可填图片 http(s) 地址）</span>
@@ -448,6 +515,7 @@ async function onDelete(r: AdminMenuTreeRow): Promise<void> {
             <h3 class="dlg-section-title">操作权限</h3>
             <p class="dlg-section-hint">
               对应表 <code>app_op_security</code>（默认行 groupId 为空）。保存后未列出的启用中操作将被停用；再次添加相同编码可恢复。
+              <strong>须至少保留 VIEW（查看）</strong>；新建菜单保存时会自动写入默认 VIEW。
             </p>
             <p v-if="opsLoading" class="muted">加载操作定义…</p>
             <template v-else>
@@ -486,7 +554,15 @@ async function onDelete(r: AdminMenuTreeRow): Promise<void> {
                         <input v-model.number="row.sequ" class="search-inp tight sequ-inp" type="number" />
                       </td>
                       <td class="w-del">
-                        <button type="button" class="linkish danger" @click="removeOpRow(idx)">移除</button>
+                        <button
+                          type="button"
+                          class="linkish danger"
+                          :disabled="!canRemoveOpRow(idx)"
+                          :title="!canRemoveOpRow(idx) ? '须至少保留一条 VIEW（查看）' : undefined"
+                          @click="removeOpRow(idx)"
+                        >
+                          移除
+                        </button>
                       </td>
                     </tr>
                   </tbody>
@@ -500,6 +576,26 @@ async function onDelete(r: AdminMenuTreeRow): Promise<void> {
           <button type="button" class="btn-outline" @click="closeDialog">取消</button>
           <button type="button" class="btn-red" :disabled="busySubmit" @click="submitForm">
             {{ busySubmit ? '提交中…' : '保存' }}
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog v-if="deleteConfirmOpen" class="menu-dialog" open @click.self="closeDeleteConfirm">
+      <div class="menu-dialog-card menu-dialog-card-sm" @click.stop>
+        <h2 class="dlg-title">确认删除菜单</h2>
+        <p v-if="deleteConfirmError" class="err dlg-err">{{ deleteConfirmError }}</p>
+        <p v-else-if="pendingDelete" class="dlg-confirm-body">
+          确定逻辑删除「<strong>{{ pendingDelete.name }}</strong>」？将同时逻辑删除其
+          <strong>所有子菜单</strong>（当前约 {{ countDescendantMenus(pendingDelete.id) }} 个）
+          及<strong>全部相关操作码</strong>；角色授权中对应勾选将失效。
+        </p>
+        <div class="dlg-actions">
+          <button type="button" class="btn-outline" :disabled="deleteBusy" @click="closeDeleteConfirm">
+            取消
+          </button>
+          <button type="button" class="btn-red" :disabled="deleteBusy" @click="confirmDeleteExecute">
+            {{ deleteBusy ? '删除中…' : '确认删除' }}
           </button>
         </div>
       </div>
@@ -627,6 +723,23 @@ async function onDelete(r: AdminMenuTreeRow): Promise<void> {
   background: var(--dash-panel);
   border: 1px solid var(--dash-border);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.menu-dialog-card-sm {
+  width: min(440px, 100%);
+  max-height: none;
+}
+
+.dlg-confirm-body {
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--dash-muted);
+}
+
+.dlg-confirm-body strong {
+  color: var(--dash-text);
+  font-weight: 600;
 }
 
 .dlg-title {

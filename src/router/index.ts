@@ -29,7 +29,10 @@ const router = createRouter({
           path: '',
           name: 'Home',
           component: () => import('@/views/HomeDashboardView.vue'),
-          meta: { menuId: 10001 },
+        },
+        {
+          path: 'home',
+          redirect: { name: 'Home' },
         },
         /** 菜单试页：路径填 /play 或 /play/片段；片段为纯数字时按菜单 id 拉操作码 */
         {

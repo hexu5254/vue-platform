@@ -1,35 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { useMenuOpCodes } from '@/composables/useMenuOpCodes'
 import { useAuthStore } from '@/stores/auth'
-import { canOp } from '@/utils/permissions'
 
 const auth = useAuthStore()
 const { user } = storeToRefs(auth)
-const route = useRoute()
-
-const {
-  opCodes,
-  loading: opLoading,
-  loadError,
-  menuNotFound,
-  forbidden: opCodesForbidden,
-  reload: reloadOpCodes,
-} = useMenuOpCodes(() => route.meta.menuId as number | undefined, {
-  safe: true,
-  clientType: '1',
-})
-
-const canAdd = computed(() => canOp(opCodes.value, 'ADD'))
-const canEdit = computed(() => canOp(opCodes.value, 'EDIT'))
-const canDelete = computed(() => canOp(opCodes.value, 'DELETE'))
-
-const menuIdDisplay = computed(() => {
-  const id = route.meta.menuId
-  return typeof id === 'number' ? id : '—'
-})
 
 const greeting = computed(() => {
   const h = new Date().getHours()
@@ -50,33 +25,6 @@ const displayLabel = computed(() => user.value?.displayName || user.value?.login
       </div>
       <div class="pill">会话已建立</div>
     </header>
-
-    <section class="perm-demo" aria-label="操作码示例">
-      <div class="perm-head">
-        <h2 class="perm-title">菜单操作码</h2>
-        <button type="button" class="btn-refresh" :disabled="opLoading" @click="reloadOpCodes">
-          {{ opLoading ? '加载中…' : '刷新操作码' }}
-        </button>
-      </div>
-      <p class="perm-meta">
-        当前路由 <code>meta.menuId</code>：<strong>{{ menuIdDisplay }}</strong>； 后端返回的码（大小写不敏感比对）：
-        <code v-if="!opLoading && !menuNotFound">{{ opCodes.join(', ') || '（空，按钮隐藏）' }}</code>
-        <span v-else-if="opLoading" class="hint-inline">加载中…</span>
-        <span v-else class="err-inline">{{ loadError }}</span>
-      </p>
-      <p v-if="menuNotFound" class="err-inline">单菜单接口 404：菜单未配置或 id 错误（MENU_NOT_FOUND）。</p>
-      <p v-if="opCodesForbidden" class="err-inline">
-        安全模式（safe=true）：当前用户对该菜单不可见，后端返回 403。
-      </p>
-      <div class="perm-actions">
-        <button v-if="canAdd" type="button" class="pill-btn">示例：新增（ADD）</button>
-        <button v-if="canEdit" type="button" class="pill-btn">示例：编辑（EDIT）</button>
-        <button v-if="canDelete" type="button" class="pill-btn danger">示例：删除（DELETE）</button>
-        <span v-if="!canAdd && !canEdit && !canDelete && !opLoading && !menuNotFound" class="hint-inline">
-          无上述操作码时按钮不出现；非 HTTP 403。
-        </span>
-      </div>
-    </section>
 
     <section class="bento" aria-label="账户信息">
       <article class="tile tile-wide">
@@ -110,9 +58,8 @@ const displayLabel = computed(() => user.value?.displayName || user.value?.login
     </section>
 
     <p class="footnote">
-      菜单操作码：<code>GET /api/permissions/menus/{menuId}/op-codes?safe=true&amp;clientType=1</code>；可见菜单树：
-      <code>GET /api/permissions/menus/visible</code>（侧栏「业务菜单」）。管理端
-      <code>/api/admin/users</code>、<code>/api/admin/roles</code> 需平台管理员。换绑角色或改授权后请点「刷新操作码」。
+      侧栏「业务菜单」来自 <code>GET /api/permissions/menus/visible</code>。管理端
+      <code>/api/admin/users</code>、<code>/api/admin/roles</code> 等需平台管理员。
     </p>
   </div>
 </template>
@@ -277,98 +224,5 @@ const displayLabel = computed(() => user.value?.displayName || user.value?.login
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--dash-border);
-}
-
-.perm-demo {
-  margin-bottom: 1.5rem;
-  padding: 1.25rem 1.35rem;
-  border-radius: 16px;
-  background: var(--dash-panel);
-  border: 1px solid var(--dash-border);
-}
-
-.perm-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.65rem;
-}
-
-.perm-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.btn-refresh {
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0.4rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--dash-border);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--dash-muted);
-  cursor: pointer;
-}
-
-.btn-refresh:hover:not(:disabled) {
-  color: var(--dash-accent);
-  border-color: rgba(228, 184, 106, 0.35);
-}
-
-.btn-refresh:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.perm-meta {
-  margin: 0 0 0.75rem;
-  font-size: 0.85rem;
-  color: var(--dash-muted);
-  line-height: 1.55;
-}
-
-.perm-meta code {
-  font-size: 0.82em;
-  padding: 0.08rem 0.3rem;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--dash-border);
-}
-
-.hint-inline {
-  color: var(--dash-muted);
-}
-
-.err-inline {
-  color: #ff8b8b;
-}
-
-.perm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.pill-btn {
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0.45rem 0.85rem;
-  border-radius: 999px;
-  border: 1px solid rgba(228, 184, 106, 0.35);
-  background: rgba(228, 184, 106, 0.1);
-  color: var(--dash-text);
-  cursor: default;
-}
-
-.pill-btn.danger {
-  border-color: rgba(255, 139, 139, 0.45);
-  background: rgba(255, 139, 139, 0.08);
 }
 </style>
