@@ -1,3 +1,4 @@
+/** 认证相关 REST：路径与手册一致；会话由 Cookie 维护，不在前端存 token */
 import { fetchApi, unwrapSuccessData } from '@/api/client'
 import type { LoginRequest, RegisterRequest, UserSessionDto } from '@/types/auth'
 
@@ -14,6 +15,7 @@ export const authApi = {
  * 不建立会话，成功后须再调 login。
  */
 export async function apiRegister(body: RegisterRequest): Promise<UserSessionDto> {
+  // fetchApi 将 2xx（含 201）视为成功
   const json = await fetchApi('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify(body),
@@ -44,6 +46,7 @@ export async function apiMe(): Promise<UserSessionDto> {
  * 白名单内可匿名调，仍建议携带 Cookie 以销毁服务端 Session。
  */
 export async function apiLogout(): Promise<void> {
+  // 成功体无 data 字段，unwrapSuccessData 不适用，需单独校验 success
   const json = await fetchApi('/api/auth/logout', { method: 'POST' })
   if (
     typeof json !== 'object' ||

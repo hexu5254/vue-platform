@@ -1,3 +1,4 @@
+/** 将后端菜单 path 转成 vue-router 的 to（首页特判为 name: Home） */
 import type { MenuVisibleNode } from '@/types/permissions'
 import type { RouteLocationRaw } from 'vue-router'
 

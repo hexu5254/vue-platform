@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 菜单路径试页：/play 或 /play/尾段；尾段为纯数字时当作 menuId 拉 op-codes（safe 模式）。
+ */
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMenuOpCodes } from '@/composables/useMenuOpCodes'

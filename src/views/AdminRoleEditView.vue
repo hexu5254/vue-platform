@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 角色元数据编辑：PATCH 名称/状态/数据范围；入口跳转菜单权限子页。
+ */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { rolesApi } from '@/api/roles'

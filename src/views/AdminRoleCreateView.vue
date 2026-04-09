@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** 新建角色：POST 成功后跳转编辑页 */
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { rolesApi } from '@/api/roles'

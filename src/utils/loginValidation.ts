@@ -1,3 +1,6 @@
+/**
+ * 登录/注册/管理创建共用的前端校验（减少 400）；与后端 Bean Validation 对齐。
+ */
 /** 与后端 loginName 规则一致；匹配 sm_user.code，大小写不敏感 */
 export const LOGIN_NAME_PATTERN = /^[a-zA-Z0-9._@-]+$/
 

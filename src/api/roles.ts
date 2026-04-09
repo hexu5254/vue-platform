@@ -1,3 +1,6 @@
+/**
+ * 角色列表/详情/创建/补丁/删除及菜单操作授权替换（/api/admin/roles*）。
+ */
 import { fetchApi, unwrapSuccessData } from '@/api/client'
 import { ApiException } from '@/types/auth'
 import type {
@@ -16,6 +19,7 @@ export type ListRolesQuery = {
   sort?: string
 }
 
+/** 角色分页查询字符串 */
 function buildRolesQuery(q: ListRolesQuery): string {
   const p = new URLSearchParams()
   p.set('page', String(q.page))
@@ -67,6 +71,7 @@ export async function apiPatchRole(id: number, body: PatchAdminRoleRequest): Pro
   return unwrapSuccessData<AdminRoleRow>(json)
 }
 
+/** 删除（或逻辑删除）角色；具体语义以后端为准 */
 export async function apiDeleteRole(id: number): Promise<void> {
   await fetchApi(`/api/admin/roles/${id}`, { method: 'DELETE' })
 }

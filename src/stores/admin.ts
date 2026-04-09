@@ -6,6 +6,7 @@ import { probeAdminAccess } from '@/api/admin'
  * 管理端入口显隐：通过列表探测（§8.1）；登出时 reset。
  */
 export const useAdminStore = defineStore('admin', () => {
+  /** null：尚未探测；true/false：最近一次探测结果（登出后 reset 回 null） */
   const isAdmin = ref<boolean | null>(null)
   const probing = ref(false)
 

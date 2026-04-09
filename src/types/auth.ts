@@ -29,6 +29,7 @@ export interface ApiSuccessBody<T> {
   data: T
 }
 
+/** 后端 ApiErrorBody.code 的已知取值；新增错误码时在此扩展并视情况补 UI 分支 */
 export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'AUTH_FAILED'
@@ -58,6 +59,7 @@ export class ApiException extends Error {
   }
 }
 
+/** 运行时收窄：判断解析后的 JSON 是否为统一错误体 */
 export function isApiErrorBody(x: unknown): x is ApiErrorBody {
   return (
     typeof x === 'object' &&

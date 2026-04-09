@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 注册页：201 不建会话，成功后跳转登录并带上小写 loginName；409 展示后端文案。
+ */
 import { computed, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -57,6 +60,7 @@ async function onSubmit(): Promise<void> {
   submitting.value = true
   try {
     const displayTrim = form.displayName.trim()
+    // dto 仅用于回显 loginName；不写入「已登录」状态
     const dto = await auth.register({
       loginName: form.loginName.trim(),
       password: form.password.trim(),

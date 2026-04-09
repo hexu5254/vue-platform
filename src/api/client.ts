@@ -1,16 +1,21 @@
+/** 统一 fetch：凭证、Accept、错误体与 401 UNAUTHORIZED 的全局处理 */
 import { ApiException, isApiErrorBody, type ApiErrorBody, type ErrorCode } from '@/types/auth'
 
+// 空字符串表示走当前站点（开发时常配合 Vite 代理到后端）
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
+/** 带 JSON 请求体时必须合并的头部（与后端 charset 约定一致） */
 export const JSON_HDR = {
   'Content-Type': 'application/json;charset=UTF-8',
   Accept: 'application/json',
 } as const
 
+/** 无 body 的请求也带上 Accept，便于后端返回 JSON 错误体 */
 const DEFAULT_HEADERS: HeadersInit = {
   Accept: 'application/json',
 }
 
+/** 由 main.ts 注册：仅「真·未登录」时清态跳转，登录失败 AUTH_FAILED 不会设此回调 */
 let onUnauthorized: (() => void) | null = null
 
 /** 收到 401 且 body.code === UNAUTHORIZED 时调用（登录失败 AUTH_FAILED 不触发） */
@@ -18,6 +23,7 @@ export function setUnauthorizedHandler(fn: () => void): void {
   onUnauthorized = fn
 }
 
+/** 读响应正文并尽量解析为对象；空 body 或非 JSON 时返回 {}，避免上层崩溃 */
 export async function readApiJson(res: Response): Promise<unknown> {
   const text = await res.text()
   if (!text) return {}
@@ -28,6 +34,7 @@ export async function readApiJson(res: Response): Promise<unknown> {
   }
 }
 
+/** 将任意解析结果规范成 ApiErrorBody；无法解析时按 HTTP 状态兜底 code/message */
 function toErrorBody(json: unknown, status: number): ApiErrorBody {
   if (isApiErrorBody(json)) return json
   let code: ErrorCode =
@@ -54,11 +61,12 @@ function toErrorBody(json: unknown, status: number): ApiErrorBody {
 }
 
 /**
- * 发起请求并解析 JSON。失败抛 ApiException；仅 UNAUTHORIZED 触发全局登出回调。
+ * 通用 JSON API：成功返回完整 JSON（含 success/data 包装）；失败抛 ApiException。
+ * 注意：401 且 code 为 UNAUTHORIZED 时才触发全局处理，与登录 401 AUTH_FAILED 区分。
  */
 export async function fetchApi(path: string, init?: RequestInit): Promise<unknown> {
   const res = await fetch(`${API_BASE}${path}`, {
-    credentials: 'include',
+    credentials: 'include', // 必须携带 JSESSIONID 等 Cookie
     ...init,
     headers: {
       ...DEFAULT_HEADERS,
@@ -69,6 +77,7 @@ export async function fetchApi(path: string, init?: RequestInit): Promise<unknow
   const json = await readApiJson(res)
   if (!res.ok) {
     const body = toErrorBody(json, res.status)
+    // 过滤器/控制器返回的「未登录」与登录页密码错误不是同一种 401
     if (res.status === 401 && body.code === 'UNAUTHORIZED') {
       onUnauthorized?.()
     }
@@ -91,6 +100,7 @@ export async function fetchApiNoContent(path: string, init?: RequestInit): Promi
       ...init?.headers,
     },
   })
+  // 204 无 body，不能调用 response.json()
   if (res.status === 204) return
   const json = await readApiJson(res)
   if (!res.ok) {
@@ -102,6 +112,7 @@ export async function fetchApiNoContent(path: string, init?: RequestInit): Promi
   }
 }
 
+/** 从 { success: true, data } 中取出 data；结构不符时抛错，供各 api 模块复用 */
 export function unwrapSuccessData<T>(json: unknown): T {
   if (
     typeof json !== 'object' ||

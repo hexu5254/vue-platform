@@ -18,6 +18,7 @@ export const useMenusStore = defineStore('menus', () => {
     loading.value = true
     loadError.value = null
     try {
+      // 失败时清空树，侧栏仍可显示固定项（首页、管理入口）
       tree.value = await permissionsApi.getVisibleMenus(clientType.value)
       loadedOnce.value = true
     } catch (e) {
@@ -28,6 +29,7 @@ export const useMenusStore = defineStore('menus', () => {
     }
   }
 
+  /** 登出或会话失效时调用，避免下一账号看到旧菜单树 */
   function reset(): void {
     tree.value = []
     loadError.value = null

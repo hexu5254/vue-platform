@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** 登录后首页：展示 UserSessionDto 摘要与产品说明脚注 */
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
@@ -6,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 const auth = useAuthStore()
 const { user } = storeToRefs(auth)
 
+// 按本地时间简单分段问候（纯展示）
 const greeting = computed(() => {
   const h = new Date().getHours()
   if (h < 12) return '上午好'

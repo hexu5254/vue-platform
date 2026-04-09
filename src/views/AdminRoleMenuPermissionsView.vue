@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 角色菜单操作授权：assign-tree 勾选菜单与操作，PUT 替换 opIds；含半选 indeterminate。
+ */
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { menusApi } from '@/api/menus'

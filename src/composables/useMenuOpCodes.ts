@@ -1,3 +1,6 @@
+/**
+ * 组合式：根据 menuId（可来自 route）拉取 op-codes，并暴露 reload 供改角色后刷新。
+ */
 import { ref, watch, type Ref } from 'vue'
 import { apiGetMenuOpCodes } from '@/api/permissions'
 import { ApiException } from '@/types/auth'
@@ -37,6 +40,7 @@ export function useMenuOpCodes(
   async function reload(): Promise<void> {
     const menuId = resolveMenuId()
     if (menuId == null) {
+      // 无 menuId 时不发请求，状态复位
       opCodes.value = []
       loadError.value = null
       menuNotFound.value = false
@@ -55,11 +59,13 @@ export function useMenuOpCodes(
       opCodes.value = dto.opCodes ?? []
     } catch (e) {
       opCodes.value = []
+      // 单菜单接口：配置错误或 id 不存在
       if (e instanceof ApiException && e.status === 404) {
         menuNotFound.value = true
         loadError.value = e.message
         return
       }
+      // safe=true 且菜单对当前用户不可见
       if (e instanceof ApiException && e.status === 403) {
         forbidden.value = true
         loadError.value = e.message

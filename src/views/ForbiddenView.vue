@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** 非管理员访问 requiresAdmin 路由时被重定向至此 */
 import { useRouter } from 'vue-router'
 
 const router = useRouter()

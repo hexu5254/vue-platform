@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 用户编辑：详情、展示名 PATCH、角色 PUT（可清空）、重置密码 POST。
+ * 角色多选含「孤儿」已分配 id 的展示逻辑。
+ */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
@@ -187,6 +191,7 @@ function goList(): void {
   void router.push({ name: 'AdminUsers' })
 }
 
+// 路由 id 变化时重载详情（浏览器前进后退）
 watch(
   () => props.id,
   () => {
@@ -196,6 +201,7 @@ watch(
 
 onMounted(() => {
   void load()
+  // 点击外部关闭角色下拉，需在捕获/冒泡上与按钮 click.stop 配合
   document.addEventListener('click', onRoleDropdownDocClick)
 })
 

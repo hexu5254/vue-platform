@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 菜单管理：树行列表、创建/编辑弹窗、每菜单操作定义编辑（含默认 VIEW）。
+ */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { menusApi } from '@/api/menus'

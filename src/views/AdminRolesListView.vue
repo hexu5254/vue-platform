@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** 角色列表：分页、编辑入口、删除；GET /api/admin/roles */
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { rolesApi } from '@/api/roles'

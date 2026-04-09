@@ -1,3 +1,6 @@
+/**
+ * 平台管理员用户 CRUD、角色绑定、密码重置与管理员探测（/api/admin/users）。
+ */
 import { fetchApi, fetchApiNoContent, unwrapSuccessData } from '@/api/client'
 import { ApiException } from '@/types/auth'
 import type {
@@ -28,6 +31,7 @@ export const adminApi = {
   resetPassword: (id: number, newPassword: string) => apiResetUserPassword(id, newPassword),
 }
 
+/** 拼装 Spring Data 风格分页与筛选 query（page 从 0 开始） */
 function buildUsersQuery(q: ListUsersQuery): string {
   const p = new URLSearchParams()
   p.set('page', String(q.page))

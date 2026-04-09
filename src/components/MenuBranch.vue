@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 递归渲染可见菜单树：有 path 则 RouterLink，否则纯文案父节点。
+ */
 import { RouterLink } from 'vue-router'
 import type { MenuVisibleNode } from '@/types/permissions'
 import { menuToRoute } from '@/utils/menuRoutes'

@@ -1,3 +1,7 @@
+/**
+ * 管理端用户 API 的 TypeScript 形状（与后端 DTO camelCase 对齐）。
+ * AdminUserRow：AdminUserRowDto；AdminUserPage：Spring 分页包装。
+ */
 /** 与后端 AdminUserRowDto 一致（Jackson camelCase：code / name / userType …） */
 export interface AdminUserRow {
   id: number

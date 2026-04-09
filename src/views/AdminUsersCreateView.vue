@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** 管理端新建用户：POST /api/admin/users，密码≥8，code 存小写 */
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'

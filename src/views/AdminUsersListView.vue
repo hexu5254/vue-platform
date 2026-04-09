@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 管理端用户列表：分页、状态筛选、关键词；对接 GET /api/admin/users。
+ */
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'

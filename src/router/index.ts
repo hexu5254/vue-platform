@@ -1,8 +1,12 @@
+/**
+ * 路由：公开页白名单、受保护区需 hydrate、管理路由需管理员探测。
+ */
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAdminStore } from '@/stores/admin'
 import { useAuthStore } from '@/stores/auth'
 import { safeInternalPath } from '@/utils/redirect'
 
+/** 不调用 GET /me 的页面（避免登录/注册页无 Cookie 时多余请求） */
 const publicNames = ['Login', 'Register']
 
 const router = createRouter({
@@ -20,6 +24,7 @@ const router = createRouter({
       component: () => import('@/views/RegisterView.vue'),
       meta: { public: true },
     },
+    // 业务壳：侧栏 + 子路由，整棵子树默认需登录
     {
       path: '/',
       component: () => import('@/layouts/MainLayout.vue'),
@@ -98,6 +103,7 @@ const router = createRouter({
         },
       ],
     },
+    // 独立全屏页：已登录但非管理员访问管理路由时被重定向至此
     {
       path: '/forbidden',
       name: 'Forbidden',
@@ -114,6 +120,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
 
+  // 1) 公开路由：已登录则离开登录/注册（防循环）；redirect 需防开放重定向
   if (publicNames.includes(String(to.name))) {
     if ((to.name === 'Login' || to.name === 'Register') && auth.user) {
       const raw = typeof to.query.redirect === 'string' ? to.query.redirect : ''
@@ -123,12 +130,14 @@ router.beforeEach(async (to) => {
     return true
   }
 
+  // 2) 受保护路由：合并为一次 /me，写入 user 与 hydrated
   await auth.hydrateFromMe()
 
   if (!auth.user) {
     return { name: 'Login', query: { redirect: to.fullPath } }
   }
 
+  // 3) 管理后台：用列表接口探测是否平台管理员（403 → Forbidden）
   if (to.meta.requiresAdmin) {
     const admin = useAdminStore()
     const ok = await admin.ensureProbed()

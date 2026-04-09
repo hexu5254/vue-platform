@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 已登录主壳：顶栏、侧栏（固定入口 + 动态可见菜单）、主区 RouterView。
+ * 挂载时探测管理员身份并拉取可见菜单树。
+ */
 import { computed, onMounted } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -17,6 +21,7 @@ const router = useRouter()
 const route = useRoute()
 
 onMounted(() => {
+  // 与路由守卫 probe 互补：侧栏需在布局层即有 isAdmin / 菜单数据
   void admin.ensureProbed()
   void menus.loadVisible()
 })

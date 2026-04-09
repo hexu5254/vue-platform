@@ -1,3 +1,6 @@
+/**
+ * 管理端菜单树、分配树、操作定义 CRUD（/api/admin/menus*）。
+ */
 import { fetchApi, unwrapSuccessData } from '@/api/client'
 import type {
   AdminCreateMenuBody,
@@ -40,6 +43,7 @@ export async function apiPatchMenu(id: number, body: AdminPatchMenuBody): Promis
   return unwrapSuccessData<AdminMenuRow>(json)
 }
 
+/** 删除成功时后端仍可能返回带 data 的 JSON，此处统一 unwrap 以校验 success */
 export async function apiDeleteMenu(id: number): Promise<void> {
   const json = await fetchApi(`/api/admin/menus/${id}`, { method: 'DELETE' })
   unwrapSuccessData<{ success: boolean }>(json)

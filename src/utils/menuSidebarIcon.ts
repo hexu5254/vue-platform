@@ -1,4 +1,6 @@
-/** 与后端 AdminMenuService 新建菜单默认 icon 一致 */
+/**
+ * 侧栏图标：DEFAULT 与后端新建菜单默认 icon 一致；支持 http(s)/data URL 作图片。
+ */
 export const DEFAULT_SIDEBAR_MENU_ICON = 'sidebar-default'
 
 export type MenuSidebarIconKind = 'default' | 'img'

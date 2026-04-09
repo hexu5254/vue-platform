@@ -1,3 +1,6 @@
+/**
+ * 权限：单菜单/批量操作码、可见菜单树（/api/permissions/*）。
+ */
 import { fetchApi, unwrapSuccessData } from '@/api/client'
 import type { MenuOpCodesDto, MenuVisibleNode } from '@/types/permissions'
 

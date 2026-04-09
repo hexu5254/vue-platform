@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 登录页：校验 loginName/password，调用 auth.login，成功后按安全 redirect 进站。
+ * 支持注册成功回跳提示与 loginName 预填（query）。
+ */
 import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -17,6 +21,7 @@ const form = reactive({
 const submitting = ref(false)
 const formError = ref('')
 
+/** 注册页 redirect 带 registered=1 时展示成功条 */
 const registeredHint = computed(() => route.query.registered === '1')
 
 watch(
@@ -51,6 +56,7 @@ async function onSubmit(): Promise<void> {
   }
   submitting.value = true
   try {
+    // 登录成功由后端 Set-Cookie；store 内已写入 user
     await auth.login({
       loginName: form.loginName.trim(),
       password: form.password.trim(),

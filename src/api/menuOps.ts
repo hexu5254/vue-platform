@@ -1,3 +1,4 @@
+/** 菜单操作全局选项（下拉），供角色授权等页面使用 */
 import { fetchApi, unwrapSuccessData } from '@/api/client'
 import type { AdminMenuOpOption } from '@/types/menuOps'
 

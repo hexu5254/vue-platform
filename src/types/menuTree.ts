@@ -1,3 +1,6 @@
+/**
+ * 管理端菜单树、分配树、操作定义等类型（/api/admin/menus/*）。
+ */
 /** 与后端 AdminMenuTreeRowDto 一致 */
 export interface AdminMenuTreeRow {
   id: number
